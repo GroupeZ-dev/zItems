@@ -91,6 +91,10 @@ public class MessageUtil {
      * @param placeholders the placeholder resolvers
      */
     public static void sendMessage(CommandSender sender, String message, TagResolver... placeholders) {
+        // An emptied message in messages.yml means "say nothing", not "send an empty line".
+        if (message == null || message.isBlank()) {
+            return;
+        }
         String parsedString = sender instanceof Player player ? PlaceholderParser.parsePlaceholders(player, message) : message;
         Component parsedComponent = parseMessage(parsedString, placeholders);
         Audience audience = bukkitAudiences.sender(sender);
