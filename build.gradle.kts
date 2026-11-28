@@ -65,7 +65,7 @@ allprojects {
 
         /* Libraries */
         implementation("fr.traqueur:recipesapi:3.2.0")
-        implementation(platform("fr.traqueur.structura:structura-bom:2.11.0"))
+        implementation(platform("fr.traqueur.structura:structura-bom:2.11.1"))
         // SnakeYAML is provided by the server (Spigot and Paper); Structura 2.x declares it as a runtime
         // dependency, and an unrelocated copy in the jar would only shadow the server's classes.
         implementation("fr.traqueur.structura:structura-core") {
