@@ -12,6 +12,9 @@ import org.bukkit.Bukkit;
  */
 public final class MinecraftVersion implements Comparable<MinecraftVersion> {
 
+    private static final java.util.regex.Pattern VERSION =
+            java.util.regex.Pattern.compile("^(\\d+)(?:\\.(\\d+))?(?:\\.(\\d+))?");
+
     private static MinecraftVersion current;
 
     private final int major;
@@ -35,7 +38,8 @@ public final class MinecraftVersion implements Comparable<MinecraftVersion> {
     }
 
     /**
-     * Parses a version string such as {@code "1.21.4"} or {@code "1.21.4-R0.1-SNAPSHOT"}.
+     * Parses a version string such as {@code "1.21.4"}, {@code "1.21.4-R0.1-SNAPSHOT"} or
+     * {@code "26.2.build.135-stable"}.
      * If parsing fails, returns {@code (0, 0, 0)} and logs a warning — this causes all
      * {@code @SinceVersion} checks to fail conservatively rather than crashing.
      */
@@ -43,22 +47,21 @@ public final class MinecraftVersion implements Comparable<MinecraftVersion> {
         if (raw == null || raw.isBlank()) {
             return new MinecraftVersion(0, 0, 0);
         }
-        // Strip everything after the first '-'  →  "1.21.4-R0.1-SNAPSHOT" becomes "1.21.4"
-        String clean = raw.contains("-") ? raw.substring(0, raw.indexOf('-')) : raw;
-        String[] parts = clean.split("\\.");
-        try {
-            int major = parts.length > 0 ? Integer.parseInt(parts[0]) : 0;
-            int minor = parts.length > 1 ? Integer.parseInt(parts[1]) : 0;
-            int patch = parts.length > 2 ? Integer.parseInt(parts[2]) : 0;
-            return new MinecraftVersion(major, minor, patch);
-        } catch (NumberFormatException e) {
+        // Only the leading numeric part counts: "1.21.4-R0.1-SNAPSHOT" and, since 26.x,
+        // "26.2.build.135-stable" both carry a dotted version followed by build metadata.
+        java.util.regex.Matcher m = VERSION.matcher(raw);
+        if (!m.find()) {
             // Unexpected format — degrade gracefully
             if (Bukkit.getServer() != null) {
                 Bukkit.getLogger().warning("[zItems] Could not parse Minecraft version '" + raw
-                        + "'. Version-gated classes will be skipped. (" + e.getMessage() + ")");
+                        + "'. Version-gated classes will be skipped.");
             }
             return new MinecraftVersion(0, 0, 0);
         }
+        int major = Integer.parseInt(m.group(1));
+        int minor = m.group(2) != null ? Integer.parseInt(m.group(2)) : 0;
+        int patch = m.group(3) != null ? Integer.parseInt(m.group(3)) : 0;
+        return new MinecraftVersion(major, minor, patch);
     }
 
     /**
